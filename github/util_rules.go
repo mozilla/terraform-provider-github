@@ -93,30 +93,26 @@ func flattenRequiredReviewers(reviewers []*github.RulesetRequiredReviewer) []map
 }
 
 func resourceGithubRulesetObject(d *schema.ResourceData, org string) github.RepositoryRuleset {
-	isOrgLevel := len(org) > 0
-
-	var source, sourceType string
-	if isOrgLevel {
-		source = org
-		sourceType = "Organization"
-	} else {
-		source = d.Get("repository").(string)
-		sourceType = "Repository"
+	if org != "" {
+		return rulesetObject(d, org, github.RulesetSourceTypeOrganization)
 	}
+	return rulesetObject(d, d.Get("repository").(string), github.RulesetSourceTypeRepository)
+}
 
+func rulesetObject(d *schema.ResourceData, source string, sourceType github.RulesetSourceType) github.RepositoryRuleset {
+	orgLevel := sourceType != github.RulesetSourceTypeRepository
 	target := github.RulesetTarget(d.Get("target").(string))
 	enforcement := github.RulesetEnforcement(d.Get("enforcement").(string))
-	sourceTypeEnum := github.RulesetSourceType(sourceType)
 
 	return github.RepositoryRuleset{
 		Name:         d.Get("name").(string),
 		Target:       &target,
 		Source:       source,
-		SourceType:   &sourceTypeEnum,
+		SourceType:   &sourceType,
 		Enforcement:  enforcement,
 		BypassActors: expandBypassActors(d.Get("bypass_actors").([]any)),
-		Conditions:   expandConditions(d.Get("conditions").([]any), isOrgLevel),
-		Rules:        expandRules(d.Get("rules").([]any), isOrgLevel),
+		Conditions:   expandConditions(d.Get("conditions").([]any), orgLevel),
+		Rules:        expandRules(d.Get("rules").([]any), orgLevel),
 	}
 }
 
@@ -264,50 +260,35 @@ func expandConditions(input []any, org bool) *github.RepositoryRulesetConditions
 }
 
 func expandRepositoryPropertyConditions(v []any) *github.RepositoryRulesetRepositoryPropertyConditionParameters {
-	repositoryProperties := v[0].(map[string]any)
-	include := make([]*github.RepositoryRulesetRepositoryPropertyTargetParameters, 0)
-	exclude := make([]*github.RepositoryRulesetRepositoryPropertyTargetParameters, 0)
-
-	for _, v := range repositoryProperties["include"].([]any) {
-		if v != nil {
-			propertyMap := v.(map[string]any)
-			propertyValues := make([]string, 0)
-			for _, pv := range propertyMap["property_values"].([]any) {
-				if pv != nil {
-					propertyValues = append(propertyValues, pv.(string))
-				}
-			}
-			property := &github.RepositoryRulesetRepositoryPropertyTargetParameters{
-				Name:           propertyMap["name"].(string),
-				Source:         new(propertyMap["source"].(string)),
-				PropertyValues: propertyValues,
-			}
-			include = append(include, property)
-		}
-	}
-
-	for _, v := range repositoryProperties["exclude"].([]any) {
-		if v != nil {
-			propertyMap := v.(map[string]any)
-			propertyValues := make([]string, 0)
-			for _, pv := range propertyMap["property_values"].([]any) {
-				if pv != nil {
-					propertyValues = append(propertyValues, pv.(string))
-				}
-			}
-			property := &github.RepositoryRulesetRepositoryPropertyTargetParameters{
-				Name:           propertyMap["name"].(string),
-				Source:         new(propertyMap["source"].(string)),
-				PropertyValues: propertyValues,
-			}
-			exclude = append(exclude, property)
-		}
-	}
-
+	properties := v[0].(map[string]any)
 	return &github.RepositoryRulesetRepositoryPropertyConditionParameters{
-		Include: include,
-		Exclude: exclude,
+		Include: expandRulesetPropertyTargets(properties["include"].([]any)),
+		Exclude: expandRulesetPropertyTargets(properties["exclude"].([]any)),
 	}
+}
+
+func expandRulesetPropertyTargets(values []any) []*github.RepositoryRulesetRepositoryPropertyTargetParameters {
+	targets := make([]*github.RepositoryRulesetRepositoryPropertyTargetParameters, 0, len(values))
+	for _, value := range values {
+		if value == nil {
+			continue
+		}
+		property := value.(map[string]any)
+		target := &github.RepositoryRulesetRepositoryPropertyTargetParameters{
+			Name:           property["name"].(string),
+			PropertyValues: make([]string, 0),
+		}
+		for _, value := range property["property_values"].([]any) {
+			if value != nil {
+				target.PropertyValues = append(target.PropertyValues, value.(string))
+			}
+		}
+		if source, ok := property["source"].(string); ok {
+			target.Source = &source
+		}
+		targets = append(targets, target)
+	}
+	return targets
 }
 
 func flattenConditions(ctx context.Context, conditions *github.RepositoryRulesetConditions, org bool) []any {
@@ -580,6 +561,13 @@ func expandRules(input []any, org bool) *github.RepositoryRulesetRules {
 						Ref:          new(workflow["ref"].(string)),
 					}
 
+					if sha, _ := workflow["sha"].(string); sha != "" {
+						params.SHA = &sha
+					}
+					if _, enterprise := workflow["sha"]; enterprise && params.GetRef() == "" {
+						params.Ref = nil
+					}
+
 					requiredWorkflows = append(requiredWorkflows, params)
 				}
 			}
@@ -682,6 +670,10 @@ func expandRules(input []any, org bool) *github.RepositoryRulesetRules {
 }
 
 func flattenRules(ctx context.Context, rules *github.RepositoryRulesetRules, org bool) []any {
+	return flattenRulesWithWorkflowSHA(ctx, rules, org, false)
+}
+
+func flattenRulesWithWorkflowSHA(ctx context.Context, rules *github.RepositoryRulesetRules, org, includeWorkflowSHA bool) []any {
 	if rules == nil {
 		return []any{}
 	}
@@ -836,6 +828,9 @@ func flattenRules(ctx context.Context, rules *github.RepositoryRulesetRules, org
 			}
 			if workflow.Ref != nil {
 				workflowMap["ref"] = *workflow.Ref
+			}
+			if includeWorkflowSHA {
+				workflowMap["sha"] = workflow.GetSHA()
 			}
 			requiredWorkflows = append(requiredWorkflows, workflowMap)
 		}
