@@ -1,0 +1,26 @@
+---
+page_title: "{{.Name}} ({{.Type}}) - {{.RenderedProviderName}}"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+Use an organization-scoped provider with **Copilot agent settings** permissions. GitHub’s [installation-token endpoint list](https://docs.github.com/en/rest/authentication/endpoints-available-for-github-app-installation-access-tokens#copilot) and endpoint prose differ on installation-token availability for this preview API.
+
+This resource replaces the complete GitHub-hosted document. Repository-backed team customization files are managed separately, for example with `github_repository_file`.
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+
+## Import
+
+Use the ID format shown in the following example.
+
+{{ tffile .ImportIDConfigFile }}

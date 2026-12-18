@@ -1,0 +1,26 @@
+---
+page_title: "{{.Name}} ({{.Type}}) - {{.RenderedProviderName}}"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+An organization-installed GitHub App can use organization **GitHub Copilot Business** or **Administration** read and write permissions.
+
+GitHub schedules seat cancellation for the end of the billing cycle. A user can retain access through another assignment.
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+
+## Import
+
+Use the ID format shown in the following example.
+
+{{ tffile .ImportIDConfigFile }}

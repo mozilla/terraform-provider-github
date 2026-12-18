@@ -1,0 +1,21 @@
+---
+page_title: "{{.Name}} ({{.Type}}) - {{.RenderedProviderName}}"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+An organization-installed GitHub App needs organization **Administration** write access. Configure the provider with the organization as `owner`.
+
+Only model names present in `models` are managed. Removing a model from the map stops managing that model and leaves its current policy in GitHub. Use the API model name, which can differ from the display name.
+
+Removing the resource from Terraform leaves the GitHub policy in effect. Use Terraform to set the desired policy before removing management.
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+{{ .SchemaMarkdown | trimspace }}

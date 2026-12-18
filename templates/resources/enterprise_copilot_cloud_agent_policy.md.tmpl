@@ -1,0 +1,21 @@
+---
+page_title: "{{.Name}} ({{.Type}}) - {{.RenderedProviderName}}"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+An enterprise-installed GitHub App needs **Enterprise AI controls** write access. Configure [App authentication](../index.md#enterprise-installation) using the enterprise installation ID.
+
+GitHub exposes writes for the enterprise policy and organization assignments. Terraform retains the last applied configuration and cannot detect changes made outside Terraform. The organization list manages the assignments Terraform knows about and may coexist with existing assignments.
+
+Removing the resource from Terraform leaves the GitHub policy in effect. Use Terraform to set the desired policy before removing management.
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+{{ .SchemaMarkdown | trimspace }}

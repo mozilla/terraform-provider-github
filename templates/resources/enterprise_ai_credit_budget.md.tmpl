@@ -1,0 +1,26 @@
+---
+page_title: "{{.Name}} ({{.Type}}) - {{.RenderedProviderName}}"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+An enterprise-installed GitHub App needs **Enterprise billing** write access.
+
+This resource manages GitHub’s AI credits bundle budget. Use `entity_name` for organization, repository, cost-center, and per-user cost-center scopes. Use `username` for user scope. Alerts apply to non-user scopes.
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+
+## Import
+
+Use the ID format shown in the following example.
+
+{{ tffile .ImportIDConfigFile }}

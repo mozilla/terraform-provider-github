@@ -1,0 +1,26 @@
+---
+page_title: "{{.Name}} ({{.Type}}) - {{.RenderedProviderName}}"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+An enterprise-installed GitHub App needs **Enterprise AI controls** write access. Configure [App authentication](../index.md#enterprise-installation) using the enterprise installation ID.
+
+The designated organization needs a `.github-private` repository. This resource sets the source with GitHub’s automatic ruleset creation disabled. Deleting the resource removes the source association.
+
+## Example Usage
+
+{{ tffile .ExampleFile }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+
+## Import
+
+Use the ID format shown in the following example.
+
+{{ tffile .ImportIDConfigFile }}
