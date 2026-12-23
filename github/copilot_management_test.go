@@ -178,3 +178,46 @@ func TestEnterpriseCopilotCloudAgentSelectedRollout(t *testing.T) {
 		t.Errorf("requests:\n%q\nwant:\n%q", got, want)
 	}
 }
+
+func TestEnterpriseCopilotModelPolicyImport(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Method != http.MethodGet || req.URL.Path != "/enterprises/example/copilot/model-policies" {
+			t.Errorf("unexpected request: %s %s", req.Method, req.URL)
+			http.NotFound(w, req)
+			return
+		}
+		_, _ = io.WriteString(w, `{
+			"default_availability":{"policy_state":"disabled"},
+			"models":[
+				{"model_name":"model-4.5","policy_state":"disabled"},
+				{"model_name":"model-b","policy_state":"delegate_to_organizations"},
+				{"model_name":"model-c","policy_state":"delegate_to_default"}
+			]
+		}`)
+	}))
+	t.Cleanup(server.Close)
+	meta := &Owner{v3client: mustCreateTestGitHubClient(t, server.URL+"/")}
+	r := resourceGithubCopilotPolicy(copilotPolicyEnterprise, false)
+	d := r.Data(nil)
+	d.SetId("example")
+	imported, err := r.Importer.StateContext(t.Context(), d, meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d = imported[0]
+	if d.Id() != "example" || d.Get("enterprise_slug") != "example" {
+		t.Fatalf("unexpected imported enterprise: %v", d.State())
+	}
+	if diags := r.ReadContext(t.Context(), d, meta); diags.HasError() {
+		t.Fatal(diags)
+	}
+	if got := d.Get("default_availability"); got != "disabled" {
+		t.Errorf("unexpected default: %v", got)
+	}
+	want := map[string]any{"model-4.5": "disabled", "model-b": "delegate_to_organizations"}
+	if got := d.Get("models"); !reflect.DeepEqual(got, want) {
+		t.Errorf("imported models: got %#v, want %#v", got, want)
+	}
+}

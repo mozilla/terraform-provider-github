@@ -128,8 +128,41 @@ func resourceGithubCopilotPolicy(scope copilotPolicyScope, features bool) *schem
 			}
 			return []*schema.ResourceData{d}, nil
 		}}
+	} else if scope == copilotPolicyEnterprise {
+		resource.Importer = &schema.ResourceImporter{StateContext: importEnterpriseCopilotModelPolicies}
 	}
 	return resource
+}
+
+// Seed the managed settings before the first refresh filters the catalog.
+func importEnterpriseCopilotModelPolicies(ctx context.Context, d *schema.ResourceData, meta any) ([]*schema.ResourceData, error) {
+	if err := d.Set("enterprise_slug", d.Id()); err != nil {
+		return nil, err
+	}
+	owner := meta.(*Owner)
+	path, _, err := copilotPolicyLocation(d, owner, copilotPolicyEnterprise, false)
+	if err != nil {
+		return nil, err
+	}
+	var response copilotPolicyDocument
+	if _, err := copilotRequest(ctx, owner.v3client, http.MethodGet, path, nil, &response); err != nil {
+		return nil, err
+	}
+	if response.Default != nil {
+		if err := d.Set("default_availability", response.Default.State); err != nil {
+			return nil, err
+		}
+	}
+	models := make(map[string]string)
+	for _, model := range response.Models {
+		if model.State != "delegate_to_default" {
+			models[model.Name] = model.State
+		}
+	}
+	if err := d.Set("models", models); err != nil {
+		return nil, err
+	}
+	return []*schema.ResourceData{d}, nil
 }
 
 func copilotPolicyLocation(d *schema.ResourceData, owner *Owner, scope copilotPolicyScope, features bool) (string, string, error) {

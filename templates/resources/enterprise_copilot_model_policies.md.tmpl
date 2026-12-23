@@ -19,3 +19,9 @@ Removing the resource from Terraform leaves the GitHub policy in effect. Use Ter
 {{ tffile .ExampleFile }}
 
 {{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import by enterprise slug to track the default availability and all explicit model policies, including those that match the default. Models that inherit the default (`delegate_to_default`) are excluded.
+
+{{ tffile .ImportIDConfigFile }}

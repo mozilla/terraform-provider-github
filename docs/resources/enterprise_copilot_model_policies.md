@@ -39,3 +39,14 @@ resource "github_enterprise_copilot_model_policies" "example" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+
+## Import
+
+Import by enterprise slug to track the default availability and all explicit model policies, including those that match the default. Models that inherit the default (`delegate_to_default`) are excluded.
+
+```terraform
+import {
+  to = github_enterprise_copilot_model_policies.example
+  id = "example-enterprise"
+}
+```
